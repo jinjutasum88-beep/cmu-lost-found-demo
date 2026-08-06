@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CMU LOST&amp;FOUND — เว็บสาธิต</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* CMU brand purple palette, modern-clean direction */
+    --paper:#F6F4FB;
+    --paper-2:#EEE9F9;
+    --card:#FFFFFF;
+    --ink:#241733;
+    --ink-soft:#79708F;
+    --line:#E8E2F3;
+    --lost:#C0356F;
+    --lost-soft:#FBE4EE;
+    --found:#1F8F6F;
+    --found-soft:#DFF3EB;
+    --purple:#7B4FCB;
+    --purple-deep:#5B32A8;
+    --purple-soft:#EFE7FB;
+    --shadow: 0 10px 26px -14px rgba(91,50,168,.35);
+    --shadow-sm: 0 4px 12px -6px rgba(91,50,168,.25);
+    --radius: 16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Sarabun',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{ font-family:'Prompt',sans-serif; font-weight:600; }
+  a{color:inherit;}
+  button{font-family:inherit;}
+  ::selection{background:var(--purple-soft);}
+
+  /* ---------- utility ---------- */
+  .hidden{display:none !important;}
+  .stamp{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'Prompt',sans-serif; font-weight:500; letter-spacing:.01em;
+    font-size:12px; padding:4px 12px; border-radius:999px;
+    border:none;
+  }
+  .stamp.lost{ color:var(--lost); background:var(--lost-soft); }
+  .stamp.found{ color:var(--found); background:var(--found-soft); }
+  .mono{ font-family:'JetBrains Mono',monospace; }
+
+  /* ---------- setup banner ---------- */
+  #setupBanner{
+    background:#2E1F45; color:#EAE1F7; font-size:14px; line-height:1.7;
+    padding:18px 20px;
+  }
+  #setupBanner code{ background:#00000055; padding:2px 6px; border-radius:5px; font-family:'JetBrains Mono',monospace; }
+  #setupBanner details summary{ cursor:pointer; font-family:'Prompt',sans-serif; font-size:17px; margin-bottom:6px; font-weight:500;}
+  #setupBanner pre{ background:#1B1129; padding:12px 14px; border-radius:10px; overflow:auto; font-size:12.5px; }
+  #setupBanner ol{ padding-left:20px; }
+  #setupBanner.ok{ background:#1B4A3A; }
+
+  /* ---------- top bar ---------- */
+  header.top{
+    position:sticky; top:0; z-index:20;
+    background:var(--card); box-shadow:var(--shadow-sm);
+    padding:14px 22px;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:14px;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand .tagicon{
+    width:38px;height:38px; flex:none; border-radius:12px;
+    background:var(--purple);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Prompt',sans-serif; font-weight:600; color:#fff; font-size:14px;
+  }
+  .brand h1{ font-size:18px; margin:0; line-height:1.15; font-weight:600; }
+  .brand p{ margin:0; font-size:11.5px; color:var(--ink-soft); }
+  .userchip{ display:flex; align-items:center; gap:10px; font-size:13.5px; }
+  .userchip .name{ font-weight:600; }
+  .btn{
+    font-size:13.5px; padding:9px 16px; border-radius:999px; border:1.5px solid var(--line);
+    background:var(--card); cursor:pointer; color:var(--ink); font-weight:500;
+    transition:.15s;
+  }
+  .btn:hover{ border-color:var(--purple); color:var(--purple); background:var(--purple-soft); }
+  .btn.primary{ background:var(--purple); color:#fff; border-color:var(--purple); box-shadow:var(--shadow-sm); }
+  .btn.primary:hover{ background:var(--purple-deep); border-color:var(--purple-deep); color:#fff; }
+  .btn.accent{ border-color:var(--found); color:var(--found); background:var(--found-soft); }
+  .btn.accent:hover{ background:var(--found); color:#fff; }
+  .btn.danger{ border-color:var(--lost); color:var(--lost); background:var(--lost-soft); }
+  .btn.danger:hover{ background:var(--lost); color:#fff; }
+  .btn.small{ padding:6px 12px; font-size:12px; }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+
+  /* ---------- auth screen ---------- */
+  #authScreen{
+    max-width:420px; margin:60px auto; padding:0 20px 60px;
+  }
+  .auth-card{
+    background:var(--card); border:none; border-radius:24px;
+    padding:36px 30px; box-shadow:var(--shadow); position:relative;
+  }
+  .auth-card h2{ font-size:24px; margin:6px 0 4px; }
+  .auth-card p.sub{ margin:0 0 22px; color:var(--ink-soft); font-size:13.5px; }
+  .tabs-auth{ display:flex; gap:6px; margin-bottom:20px; background:var(--paper-2); padding:5px; border-radius:999px; }
+  .tabs-auth button{
+    flex:1; padding:9px; border-radius:999px; border:none;
+    background:transparent; font-size:13.5px; cursor:pointer; color:var(--ink-soft); font-weight:500;
+  }
+  .tabs-auth button.active{ color:var(--purple); background:var(--card); box-shadow:var(--shadow-sm); font-weight:600; }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:12.5px; color:var(--ink-soft); margin-bottom:5px; font-weight:500; }
+  .field input, .field select, .field textarea{
+    width:100%; padding:11px 14px; border:1.5px solid var(--line); border-radius:12px;
+    font-family:inherit; font-size:14.5px; background:var(--paper); color:var(--ink);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{
+    outline:none; border-color:var(--purple); background:#fff;
+  }
+  #authError{ color:var(--lost); font-size:13px; margin:4px 0 12px; min-height:1em; }
+  .authnote{ font-size:11.5px; color:var(--ink-soft); margin-top:16px; text-align:center; line-height:1.6;}
+
+  /* ---------- app shell ---------- */
+  #appScreen{ max-width:1080px; margin:0 auto; padding:0 20px 80px; }
+  nav.tabs{
+    display:flex; gap:4px; overflow-x:auto; padding:16px 0;
+    margin-bottom:22px; background:var(--card); border-radius:999px; box-shadow:var(--shadow-sm);
+    position:sticky; top:70px; z-index:10;
+  }
+  nav.tabs button{
+    white-space:nowrap; padding:10px 18px; border-radius:999px; border:none; margin:0 4px;
+    background:transparent; font-size:14px; cursor:pointer; color:var(--ink-soft); font-weight:500;
+    display:flex; align-items:center; gap:6px;
+  }
+  nav.tabs button.active{
+    background:var(--purple); color:#fff; font-weight:600;
+  }
+  .badge-count{
+    background:#fff; color:var(--lost); font-size:10.5px; padding:1px 6px; border-radius:999px; font-weight:700;
+  }
+  nav.tabs button.active .badge-count{ background:var(--lost); color:#fff; }
+
+  section.view{ display:none; }
+  section.view.active{ display:block; }
+
+  .view-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:8px;}
+  .view-head h2{ font-size:22px; margin:0; }
+  .view-head .sub{ font-size:13px; color:var(--ink-soft); }
+
+  .filter-row{ display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+  .filter-row select{
+    padding:8px 14px; border-radius:999px; border:1.5px solid var(--line); background:#fff; font-size:13px; color:var(--ink);
+  }
+
+  /* ---------- feed grid / cards ---------- */
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(230px,1fr)); gap:18px; }
+  .tagcard{
+    background:var(--card); border:none; border-radius:var(--radius); position:relative;
+    box-shadow:var(--shadow-sm); overflow:hidden; display:flex; flex-direction:column;
+    transition:transform .15s, box-shadow .15s;
+  }
+  .tagcard:hover{ transform:translateY(-3px); box-shadow:var(--shadow); }
+  .tagcard .punch{ display:none; }
+  .tagcard .photo{
+    height:150px; background:var(--paper-2); display:flex; align-items:center; justify-content:center;
+    color:var(--ink-soft); font-size:12px; overflow:hidden;
+  }
+  .tagcard .photo img{ width:100%; height:100%; object-fit:cover; }
+  .tagcard .body{ padding:16px; display:flex; flex-direction:column; gap:9px; flex:1; }
+  .tagcard .toprow{ display:flex; justify-content:space-between; align-items:center; }
+  .tagcard .cat{ font-family:'Prompt',sans-serif; font-weight:600; font-size:15px; }
+  .tagcard .desc{ font-size:13px; color:var(--ink-soft); line-height:1.55; flex:1;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .tagcard .meta{ font-size:11.5px; color:var(--ink-soft); display:flex; justify-content:space-between; border-top:1px solid var(--line); padding-top:9px; }
+  .tagcard .colordot{ width:11px; height:11px; border-radius:50%; display:inline-block; border:1px solid var(--line); vertical-align:-1px; margin-right:5px;}
+  .tagcard .status-strip{ font-size:11px; text-align:center; padding:6px; letter-spacing:.03em; font-weight:500; }
+  .status-strip.resolved{ background:var(--found); color:#fff; }
+  .status-strip.active{ background:var(--purple-soft); color:var(--purple); }
+
+  .empty{ text-align:center; padding:60px 20px; color:var(--ink-soft); }
+  .empty .display{ font-size:20px; color:var(--ink); margin-bottom:6px;}
+
+  /* ---------- post form ---------- */
+  .formcard{
+    background:var(--card); border:none; border-radius:24px; padding:28px; max-width:640px;
+    box-shadow:var(--shadow);
+  }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .typepick{ display:flex; gap:10px; margin-bottom:18px; }
+  .typepick label{
+    flex:1; border:1.5px solid var(--line); border-radius:14px; padding:14px; text-align:center; cursor:pointer;
+    font-weight:600; font-family:'Prompt',sans-serif; font-size:15px; color:var(--ink-soft);
+    transition:.15s;
+  }
+  .typepick input{ display:none; }
+  .typepick input:checked + span{ color:inherit; }
+  .typepick label:has(input:checked).lostL{ border-color:var(--lost); background:var(--lost-soft); color:var(--lost);}
+  .typepick label:has(input:checked).foundL{ border-color:var(--found); background:var(--found-soft); color:var(--found);}
+  .colorswatch{ display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .colorswatch span{
+    width:26px; height:26px; border-radius:50%; border:2px solid transparent; cursor:pointer; display:inline-block;
+  }
+  .colorswatch span.sel{ border-color:var(--purple); box-shadow:0 0 0 2px var(--paper) inset; }
+
+  /* ---------- notifications ---------- */
+  .notif{
+    background:var(--card); border:none; border-radius:16px;
+    padding:14px 18px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+    box-shadow:var(--shadow-sm);
+  }
+  .notif.unread{ box-shadow:0 0 0 1.5px var(--purple), var(--shadow-sm); }
+  .notif .txt{ font-size:14px; }
+  .notif .txt b{ font-family:'Prompt',sans-serif; }
+  .notif .time{ font-size:11.5px; color:var(--ink-soft); }
+
+  /* ---------- tinder verify ---------- */
+  .verify-wrap{ max-width:420px; margin:0 auto; }
+  .deck{ position:relative; height:430px; }
+  .swipecard{
+    position:absolute; inset:0; background:var(--card); border:none; border-radius:24px;
+    box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column; transition:transform .25s, opacity .25s;
+  }
+  .swipecard .photo{ height:220px; background:var(--paper-2); }
+  .swipecard .photo img{ width:100%;height:100%;object-fit:cover; }
+  .swipecard .content{ padding:18px 20px; flex:1; display:flex; flex-direction:column; gap:8px; }
+  .swipecard .score{
+    position:absolute; top:14px; right:14px; background:var(--purple); color:#fff;
+    font-family:'Prompt',sans-serif; font-weight:600; font-size:13px; padding:5px 12px; border-radius:999px;
+  }
+  .swipe-actions{ display:flex; gap:14px; margin-top:18px; justify-content:center; }
+  .swipe-actions button{
+    flex:1; max-width:180px; padding:14px; border-radius:999px; font-size:15px; font-weight:600;
+    font-family:'Prompt',sans-serif; border:none; cursor:pointer; box-shadow:var(--shadow-sm);
+  }
+  .swipe-actions .no{ color:var(--lost); background:var(--lost-soft); }
+  .swipe-actions .no:hover{ background:var(--lost); color:#fff; }
+  .swipe-actions .yes{ color:var(--found); background:var(--found-soft); }
+  .swipe-actions .yes:hover{ background:var(--found); color:#fff; }
+  .swipe-progress{ text-align:center; font-size:12.5px; color:var(--ink-soft); margin-bottom:10px; }
+
+  /* ---------- contact reveal (shown in matches tab after accept) ---------- */
+  .contactreveal{ background:var(--found-soft); border:none; color:var(--found); border-radius:12px; padding:11px 16px; font-size:13px; margin-top:10px; }
+
+  .modal-bg{ position:fixed; inset:0; background:#241733aa; display:flex; align-items:center; justify-content:center; z-index:50; padding:16px;}
+  .modal{ background:var(--card); border:none; border-radius:20px; padding:24px; max-width:420px; width:100%; box-shadow:var(--shadow); }
+  .modal h3{ margin-top:0; }
+
+  footer.foot{ text-align:center; color:var(--ink-soft); font-size:12px; padding:30px 20px 10px; }
+
+  @media (max-width:640px){
+    .row2{ grid-template-columns:1fr; }
+    nav.tabs{ top:62px; }
+  }
+
+  body{ padding-bottom:64px; }
+  .demobar{
+    position:fixed; left:0; right:0; bottom:0; z-index:200;
+    background:#241733; padding:10px 14px; display:flex; gap:8px;
+    overflow-x:auto; box-shadow:0 -8px 24px rgba(36,23,51,.35);
+  }
+  .demobar .lbl{
+    font-family:'Prompt',sans-serif; color:#B9A6DA; font-size:11.5px; font-weight:500;
+    display:flex; align-items:center; padding-right:4px; white-space:nowrap;
+  }
+  .demobar button{
+    white-space:nowrap; background:#3B2A5C; color:#EDE4FA; border:none;
+    padding:8px 14px; border-radius:999px; font-size:12.5px; cursor:pointer; font-family:'Sarabun',sans-serif;
+  }
+  .demobar button:hover{ background:var(--purple); color:#fff; }
+  .demobar button.reset{ background:#5B1E3A; }
+  .demobar button.reset:hover{ background:var(--lost); }
+  #demoBanner{
+    background:var(--purple-soft); color:var(--purple-deep); font-size:13.5px; line-height:1.6;
+    padding:12px 18px; text-align:center; font-weight:500;
+  }
+</style>
+</head>
+<body>
+
+<div id="demoBanner">🧪 นี่คือเว็บสาธิต (โหมดทดลอง) — ข้อมูลทั้งหมดเป็นข้อมูลจำลอง เก็บอยู่ในเบราว์เซอร์ชั่วคราวเท่านั้น ไม่ได้เชื่อมกับ Firebase หรือส่งอีเมลจริง ใช้แถบปุ่มด้านล่างสุดของหน้าจอเพื่อกระโดดไปดูทุกหน้าจอได้เลย</div>
+
+<!-- ================= AUTH ================= -->
+<div id="authScreen">
+  <div class="auth-card">
+    <h2>CMU LOST&amp;FOUND</h2>
+    <p class="sub">แจ้งเตือนทันทีทางอีเมล เมื่อพบของที่ตรงกับของหายของคุณ</p>
+    <div class="tabs-auth">
+      <button id="tabLoginBtn" class="active" onclick="switchAuthTab('login')">เข้าสู่ระบบ</button>
+      <button id="tabSignupBtn" onclick="switchAuthTab('signup')">สมัครสมาชิก</button>
+    </div>
+    <div id="authError"></div>
+
+    <form id="loginForm" onsubmit="return handleLogin(event)">
+      <div class="field"><label>อีเมล @cmu.ac.th</label><input type="email" id="loginEmail" required placeholder="student@cmu.ac.th"></div>
+      <div class="field"><label>รหัสผ่าน</label><input type="password" id="loginPass" required></div>
+      <button class="btn primary" style="width:100%" type="submit">เข้าสู่ระบบ</button>
+      <p style="text-align:center;margin:12px 0 0;"><a href="#" style="font-size:12.5px;color:var(--purple);text-decoration:underline;" onclick="return handleForgotPassword()">ลืมรหัสผ่าน?</a></p>
+    </form>
+
+    <form id="signupForm" class="hidden" onsubmit="return handleSignup(event)">
+      <div class="field"><label>ชื่อที่แสดง</label><input type="text" id="suName" required placeholder="เช่น น้องพลอย"></div>
+      <div class="field"><label>อีเมล @cmu.ac.th</label><input type="email" id="suEmail" required placeholder="student@cmu.ac.th"></div>
+      <div class="field"><label>รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label><input type="password" id="suPass" required minlength="6" oninput="checkPasswordMatch()"></div>
+      <div class="field">
+        <label>ยืนยันรหัสผ่าน</label>
+        <input type="password" id="suPass2" required minlength="6" oninput="checkPasswordMatch()">
+        <div id="pwMatchMsg" style="font-size:12px;margin-top:5px;min-height:1em;"></div>
+      </div>
+      <button class="btn primary" style="width:100%" type="submit" id="signupBtn">สมัครสมาชิก</button>
+    </form>
+
+    <p class="authnote">ระบบใช้ Firebase Authentication · ไม่แสดงอีเมลบนประกาศสาธารณะ<br>เข้าสู่ระบบครั้งเดียว ใช้งานได้ทุกอุปกรณ์</p>
+  </div>
+</div>
+
+<!-- ================= EMAIL VERIFICATION GATE ================= -->
+<div id="verifyEmailScreen" class="hidden" style="max-width:420px;margin:60px auto;padding:0 20px 60px;">
+  <div class="auth-card">
+    <h2>ยืนยันอีเมลของคุณ</h2>
+    <p class="sub">เราได้ส่งลิงก์ยืนยันไปที่ <b id="pendingEmailLabel"></b> แล้ว กรุณาเปิดอีเมลแล้วกดลิงก์ยืนยันก่อนใช้งานระบบ</p>
+    <div id="verifyEmailMsg" style="font-size:13px;margin-bottom:14px;min-height:1em;"></div>
+    <button class="btn primary" style="width:100%;margin-bottom:10px;" onclick="checkEmailVerified()">ฉันยืนยันแล้ว ตรวจสอบอีกครั้ง</button>
+    <button class="btn" style="width:100%;margin-bottom:10px;" id="resendBtn" onclick="resendVerification()">ส่งอีเมลยืนยันอีกครั้ง</button>
+    <button class="btn small" style="width:100%;" onclick="handleLogout()">ออกจากระบบ / ใช้บัญชีอื่น</button>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="appScreen" class="hidden">
+  <header class="top">
+    <div class="brand">
+      <div class="tagicon">L&amp;F</div>
+      <div>
+        <h1>CMU LOST&amp;FOUND</h1>
+        <p>กระดานประกาศของหาย/ของพบ · CMU Auto-Match</p>
+      </div>
+    </div>
+    <div class="userchip">
+      <span>👋 <span class="name" id="userNameChip"></span></span>
+      <button class="btn small" id="adminBtn" onclick="showView('admin')" style="display:none">แอดมิน</button>
+      <button class="btn small" onclick="handleLogout()">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" onclick="showView('mine')" data-tab="mine">🗂️ ประกาศของฉัน</button>
+    <button onclick="showView('create')" data-tab="create">➕ ลงประกาศ</button>
+    <button onclick="showView('notif')" data-tab="notif">🔔 การแจ้งเตือน <span class="badge-count hidden" id="notifBadge">0</span></button>
+    <button onclick="showView('matches')" data-tab="matches">✨ รายการที่จับคู่</button>
+  </nav>
+
+  <!-- CREATE -->
+  <section id="view-create" class="view">
+    <div class="view-head"><h2>ลงประกาศใหม่</h2></div>
+    <div class="formcard">
+      <form id="postForm" onsubmit="return handleCreatePost(event)">
+        <div class="typepick">
+          <label class="lostL"><input type="radio" name="ptype" value="lost" checked><span>🔴 ของหาย</span></label>
+
+          <label class="foundL"><input type="radio" name="ptype" value="found"><span>🟢 พบของ</span></label>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>หมวดหมู่</label>
+            <select id="pCategory" required onchange="toggleOtherField('pCategory')">
+              <option value="">เลือกหมวดหมู่</option>
+              <option value="กระเป๋า">กระเป๋า</option>
+              <option value="กุญแจ">กุญแจ</option>
+              <option value="โทรศัพท์">โทรศัพท์</option>
+              <option value="บัตร">บัตร (นักศึกษา/ประชาชน/ธนาคาร)</option>
+              <option value="กระเป๋าสตางค์">กระเป๋าสตางค์</option>
+              <option value="หูฟัง">หูฟัง</option>
+              <option value="เอกสาร">เอกสาร/สมุด</option>
+              <option value="เสื้อผ้า">เสื้อผ้า</option>
+              <option value="อื่นๆ">อื่นๆ</option>
+            </select>
+            <input type="text" id="pCategoryOther" class="hidden" style="margin-top:8px;" placeholder="ระบุหมวดหมู่...">
+          </div>
+          <div class="field">
+            <label>สีหลัก</label>
+            <select id="pColor" required onchange="toggleOtherField('pColor')">
+              <option value="">เลือกสี</option>
+              <option value="ดำ">ดำ</option><option value="ขาว">ขาว</option><option value="แดง">แดง</option>
+              <option value="น้ำเงิน">น้ำเงิน</option><option value="เขียว">เขียว</option><option value="เหลือง">เหลือง</option>
+              <option value="ชมพู">ชมพู</option><option value="เทา">เทา</option><option value="น้ำตาล">น้ำตาล</option><option value="อื่นๆ">อื่นๆ</option>
+            </select>
+            <input type="text" id="pColorOther" class="hidden" style="margin-top:8px;" placeholder="ระบุสี...">
+          </div>
+        </div>
+        <div class="field">
+          <label>รายละเอียดเชิงลึก (ตำหนิ, ยี่ห้อ, สติกเกอร์ ฯลฯ — ใช้ในการจับคู่)</label>
+          <textarea id="pDesc" rows="4" required placeholder="เช่น กระเป๋าสะพายสีดำยี่ห้อ Anello มีพวงกุญแจรูปหมาติดอยู่ที่ซิป"></textarea>
+        </div>
+        <div class="field">
+          <label>สถานที่หาย/พบ</label>
+          <select id="pLocation" required onchange="toggleOtherField('pLocation')">
+            <option value="">เลือกสถานที่</option>
+            <option value="หอสมุดกลาง">หอสมุดกลาง</option>
+            <option value="คณะวิศวกรรมศาสตร์">คณะวิศวกรรมศาสตร์</option>
+            <option value="คณะมนุษยศาสตร์">คณะมนุษยศาสตร์</option>
+            <option value="คณะบริหารธุรกิจ">คณะบริหารธุรกิจ</option>
+            <option value="คณะวิทยาศาสตร์">คณะวิทยาศาสตร์</option>
+            <option value="หอพักนักศึกษา (หอใน)">หอพักนักศึกษา (หอใน)</option>
+            <option value="ศาลาอ่างแก้ว/โรงอาหาร">ศาลาอ่างแก้ว/โรงอาหาร</option>
+            <option value="อาคาร 40 ปี">อาคาร 40 ปี</option>
+            <option value="สวนสัก">สวนสัก</option>
+            <option value="ลานอ่างแก้ว">ลานอ่างแก้ว</option>
+            <option value="หอประชุมมหาวิทยาลัย">หอประชุมมหาวิทยาลัย</option>
+            <option value="ตลาดข่วงเชียงใหม่ (ตลาดหน้ามอ)">ตลาดข่วงเชียงใหม่ (ตลาดหน้ามอ)</option>
+            <option value="จุดจอดรถ ขสมช.">จุดจอดรถ ขสมช.</option>
+            <option value="สนามกีฬามหาวิทยาลัย">สนามกีฬามหาวิทยาลัย</option>
+            <option value="อื่นๆ">อื่นๆ</option>
+          </select>
+          <input type="text" id="pLocationOther" class="hidden" style="margin-top:8px;" placeholder="ระบุสถานที่...">
+        </div>
+        <div class="field">
+          <label>รูปภาพ (ไม่บังคับ)</label>
+          <input type="file" id="pImage" accept="image/*">
+        </div>
+        <button class="btn primary" style="width:100%; margin-top:6px;" type="submit" id="postSubmitBtn">ลงประกาศ</button>
+        <p style="font-size:12px;color:var(--ink-soft);margin-top:10px;">หลังลงประกาศ ระบบจะกรองประกาศฝั่งตรงข้ามที่ <b>หมวดหมู่และสีตรงกัน</b> แล้ววิเคราะห์ความคล้ายของคำอธิบาย เพื่อหาคู่ที่ใกล้เคียงที่สุดสูงสุด 3 อันดับให้อัตโนมัติ</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- NOTIFICATIONS -->
+  <section id="view-notif" class="view">
+    <div class="view-head"><h2>การแจ้งเตือน</h2></div>
+    <div id="notifList"></div>
+  </section>
+
+  <!-- MATCHES / TINDER VERIFY -->
+  <section id="view-matches" class="view">
+    <div class="view-head"><h2>รายการที่จับคู่</h2></div>
+    <div id="matchesOverview"></div>
+    <div id="verifyArea" class="hidden">
+      <div class="view-head"><button class="btn small" onclick="closeVerify()">← กลับ</button></div>
+      <div class="verify-wrap">
+        <div class="swipe-progress" id="swipeProgress"></div>
+        <div class="deck" id="deck"></div>
+        <div class="swipe-actions">
+          <button class="no" onclick="swipeDecision(false)">✕ ไม่ใช่</button>
+          <button class="yes" onclick="swipeDecision(true)">✓ ใช่ นี่คือของฉัน!</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MY POSTS -->
+  <section id="view-mine" class="view active">
+    <div class="view-head"><h2>ประกาศของฉัน</h2></div>
+    <div class="grid" id="mineGrid"></div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="view-admin" class="view">
+    <div class="view-head"><h2>แดชบอร์ดผู้ดูแลระบบ</h2></div>
+    <div id="adminStats" style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px;"></div>
+    <div class="view-head"><h3 style="margin:0;">ประกาศทั้งหมดในระบบ</h3></div>
+    <div class="grid" id="adminGrid"></div>
+  </section>
+
+  <footer class="foot">เว็บสาธิต CMU LOST&amp;FOUND · ข้อมูลจำลองเพื่อการนำเสนอเท่านั้น</footer>
+</div>
+
+<div id="modalRoot"></div>
+<div class="demobar">
+  <span class="lbl">กระโดดไปดู:</span>
+  <button onclick="jumpAuth('login')">หน้าเข้าสู่ระบบ</button>
+  <button onclick="jumpAuth('signup')">หน้าสมัครสมาชิก</button>
+  <button onclick="jumpVerifyGate()">หน้ายืนยันอีเมล</button>
+  <button onclick="jumpApp('mine')">ประกาศของฉัน</button>
+  <button onclick="jumpApp('create')">ลงประกาศ</button>
+  <button onclick="jumpApp('notif')">การแจ้งเตือน</button>
+  <button onclick="jumpVerifyDemo()">ยืนยันแบบ Tinder</button>
+  <button onclick="jumpApp('matches')">รายการที่จับคู่ (มีเคสยืนยันแล้ว)</button>
+  <button onclick="jumpApp('admin')">แดชบอร์ดแอดมิน</button>
+  <button class="reset" onclick="resetDemoData()">↺ รีเซ็ตข้อมูลตัวอย่าง</button>
+</div>
+
+
+<script>
+/* =====================================================================
+   DEMO MODE — no Firebase. Everything below runs on in-memory mock data
+   so the whole app can be explored without any backend setup.
+   Mirrors the real app: no public feed, no in-app chat — matches are
+   handled entirely in the "รายการที่จับคู่" tab (verify + contact reveal
+   + mark-as-returned), and "email notifications" are simulated with an
+   on-screen toast instead of an actual sent email.
+   ===================================================================== */
+const CURRENT_UID = 'me';
+let currentUser = { uid: CURRENT_UID };
+let currentProfile = null;
+let mockUsers = {}, allPosts = [], allMatches = [];
+let verifyQueue = [];
+let verifyIdx = 0;
+
+function seedMockData(){
+  mockUsers = {
+    me:     { uid:'me',     email:'demo@cmu.ac.th', displayName:'คุณ (บัญชีสาธิต)', role:'admin' },
+    ploy:   { uid:'ploy',   email:'ploy@cmu.ac.th',  displayName:'พลอย' },
+    earth:  { uid:'earth',  email:'earth@cmu.ac.th', displayName:'เอิร์ธ' },
+    faisai: { uid:'faisai', email:'faisai@cmu.ac.th',displayName:'ฟ้าใส' },
+    tonkao: { uid:'tonkao', email:'tonkao@cmu.ac.th',displayName:'ต้นข้าว' }
+  };
+  const t = (h)=>({ seconds: Math.floor(Date.now()/1000) - h*3600 });
+
+  allPosts = [
+    { id:'p1', authorId:'me', type:'lost', category:'กระเป๋า', color:'ดำ',
+      description:'กระเป๋าสะพายสีดำยี่ห้อ Anello มีพวงกุญแจรูปหมาติดอยู่ที่ซิป',
+      location:'คณะวิศวกรรมศาสตร์', imageUrl:'', status:'active', createdAt:t(30) },
+    { id:'p2', authorId:'ploy', type:'found', category:'กระเป๋า', color:'ดำ',
+      description:'เจอกระเป๋าสะพายสีดำ มีพวงกุญแจตุ๊กตาหมาห้อยอยู่ ตรงสนามหญ้าหน้าคณะวิศวะ',
+      location:'คณะวิศวกรรมศาสตร์', imageUrl:'', status:'active', createdAt:t(20) },
+    { id:'p3', authorId:'earth', type:'found', category:'กระเป๋า', color:'ดำ',
+      description:'กระเป๋าสีดำใบเล็ก ไม่มีของข้างในเจอตกอยู่ที่โรงอาหาร',
+      location:'ศาลาอ่างแก้ว/โรงอาหาร', imageUrl:'', status:'active', createdAt:t(18) },
+    { id:'p4', authorId:'faisai', type:'lost', category:'โทรศัพท์', color:'ขาว',
+      description:'โทรศัพท์ iPhone สีขาว ใส่เคสใส มีรอยร้าวเล็กๆ ที่มุมจอ',
+      location:'หอสมุดกลาง', imageUrl:'', status:'active', createdAt:t(50) },
+    { id:'p5', authorId:'tonkao', type:'found', category:'โทรศัพท์', color:'ขาว',
+      description:'เจอโทรศัพท์ iPhone เคสใส หน้าจอมีรอยแตกตรงมุม',
+      location:'หอสมุดกลาง', imageUrl:'', status:'active', createdAt:t(45) },
+    { id:'p6', authorId:'me', type:'lost', category:'บัตร', color:'น้ำเงิน',
+      description:'บัตรนักศึกษาสีน้ำเงิน ชื่อบนบัตรขึ้นต้นด้วย ป.',
+      location:'ศาลาอ่างแก้ว/โรงอาหาร', imageUrl:'', status:'resolved', createdAt:t(200) },
+    { id:'p7', authorId:'ploy', type:'found', category:'บัตร', color:'น้ำเงิน',
+      description:'เจอบัตรนักศึกษาสีน้ำเงินตกอยู่ที่โต๊ะโรงอาหาร',
+      location:'ศาลาอ่างแก้ว/โรงอาหาร', imageUrl:'', status:'resolved', createdAt:t(195) },
+    { id:'p8', authorId:'me', type:'lost', category:'หูฟัง', color:'ดำ',
+      description:'หูฟัง AirPods Pro เคสสีดำ มีรอยขีดข่วนเล็กน้อยด้านหลังเคส',
+      location:'จุดจอดรถ ขสมช.', imageUrl:'', status:'active', createdAt:t(10) },
+    { id:'p9', authorId:'tonkao', type:'found', category:'หูฟัง', color:'ดำ',
+      description:'เจอหูฟัง AirPods Pro เคสดำ มีรอยขีดที่ฝาเคสด้านหลัง',
+      location:'จุดจอดรถ ขสมช.', imageUrl:'', status:'active', createdAt:t(8) }
+  ];
+
+  allMatches = [
+    { id:'m1', lostPostId:'p1', lostAuthorId:'me', foundPostId:'p2', foundAuthorId:'ploy',
+      category:'กระเป๋า', color:'ดำ', similarityScore:0.82, matchRank:1, matchStatus:'waiting_for_user', createdAt:t(19) },
+    { id:'m2', lostPostId:'p1', lostAuthorId:'me', foundPostId:'p3', foundAuthorId:'earth',
+      category:'กระเป๋า', color:'ดำ', similarityScore:0.45, matchRank:2, matchStatus:'waiting_for_user', createdAt:t(17) },
+    { id:'m3', lostPostId:'p4', lostAuthorId:'faisai', foundPostId:'p5', foundAuthorId:'tonkao',
+      category:'โทรศัพท์', color:'ขาว', similarityScore:0.77, matchRank:1, matchStatus:'accepted', createdAt:t(44) },
+    { id:'m4', lostPostId:'p6', lostAuthorId:'me', foundPostId:'p7', foundAuthorId:'ploy',
+      category:'บัตร', color:'น้ำเงิน', similarityScore:0.90, matchRank:1, matchStatus:'accepted', createdAt:t(194) },
+    { id:'m5', lostPostId:'p8', lostAuthorId:'me', foundPostId:'p9', foundAuthorId:'tonkao',
+      category:'หูฟัง', color:'ดำ', similarityScore:0.68, matchRank:1, matchStatus:'accepted', createdAt:t(7) }
+  ];
+
+  verifyQueue = []; verifyIdx = 0;
+}
+
+function resetDemoData(){
+  seedMockData();
+  showScreen('app');
+  enterAppDemo();
+  showView('mine');
+}
+
+/* ---------------------------------------------------------------------
+   SCREEN / NAV SWITCHING
+--------------------------------------------------------------------- */
+function showScreen(which){
+  document.getElementById('authScreen').classList.toggle('hidden', which!=='auth');
+  document.getElementById('verifyEmailScreen').classList.toggle('hidden', which!=='verify');
+  document.getElementById('appScreen').classList.toggle('hidden', which!=='app');
+}
+function showView(name){
+  document.querySelectorAll('section.view').forEach(s=>s.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  if(name==='mine') renderMine();
+  if(name==='matches'){ closeVerify(); renderMatchesOverview(); }
+  if(name==='admin') renderAdmin();
+  if(name==='notif') renderNotifs();
+}
+
+/* ---------------------------------------------------------------------
+   DEMO CONTROL BAR JUMP HELPERS
+--------------------------------------------------------------------- */
+function enterAppDemo(){
+  currentProfile = mockUsers.me;
+  document.getElementById('userNameChip').textContent = currentProfile.displayName;
+  document.getElementById('adminBtn').style.display = 'inline-block';
+  showScreen('app');
+}
+function jumpAuth(tab){ showScreen('auth'); switchAuthTab(tab); document.getElementById('authError').textContent=''; }
+function jumpVerifyGate(){
+  document.getElementById('pendingEmailLabel').textContent = 'demo@cmu.ac.th';
+  document.getElementById('verifyEmailMsg').textContent = '';
+  showScreen('verify');
+}
+function jumpApp(view){ enterAppDemo(); showView(view); }
+function jumpVerifyDemo(){
+  enterAppDemo(); showView('matches');
+  openVerifyForLostPost('p1');
+}
+
+/* ---------------------------------------------------------------------
+   AUTH (simulated — no real accounts, just moves between screens)
+--------------------------------------------------------------------- */
+function switchAuthTab(which){
+  document.getElementById('tabLoginBtn').classList.toggle('active', which==='login');
+  document.getElementById('tabSignupBtn').classList.toggle('active', which==='signup');
+  document.getElementById('loginForm').classList.toggle('hidden', which!=='login');
+  document.getElementById('signupForm').classList.toggle('hidden', which!=='signup');
+  document.getElementById('authError').textContent='';
+}
+function checkPasswordMatch(){
+  const p1 = document.getElementById('suPass').value;
+  const p2 = document.getElementById('suPass2').value;
+  const msg = document.getElementById('pwMatchMsg');
+  const btn = document.getElementById('signupBtn');
+  if(!p2){ msg.textContent=''; btn.disabled=false; return true; }
+  if(p1 !== p2){ msg.textContent='✕ รหัสผ่านไม่ตรงกัน'; msg.style.color='var(--lost)'; btn.disabled=true; return false; }
+  msg.textContent='✓ รหัสผ่านตรงกัน'; msg.style.color='var(--found)'; btn.disabled=false; return true;
+}
+function handleSignup(e){
+  e.preventDefault();
+  const pass = document.getElementById('suPass').value;
+  const pass2 = document.getElementById('suPass2').value;
+  const email = document.getElementById('suEmail').value.trim() || 'demo@cmu.ac.th';
+  if(pass !== pass2){
+    document.getElementById('authError').textContent = 'รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน กรุณากรอกใหม่';
+    return false;
+  }
+  document.getElementById('pendingEmailLabel').textContent = email;
+  document.getElementById('verifyEmailMsg').textContent = '';
+  showScreen('verify');
+  return false;
+}
+function handleLogin(e){
+  e.preventDefault();
+  enterAppDemo();
+  showView('mine');
+  return false;
+}
+function handleForgotPassword(){
+  document.getElementById('authError').style.color = 'var(--found)';
+  document.getElementById('authError').textContent = '(สาธิต) จำลองการส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่อีเมลแล้ว';
+  return false;
+}
+function handleLogout(){ showScreen('auth'); switchAuthTab('login'); }
+let resendCooldownTimer = null;
+function checkEmailVerified(){
+  const msg = document.getElementById('verifyEmailMsg');
+  msg.style.color = 'var(--found)';
+  msg.textContent = '✓ ยืนยันสำเร็จ (จำลอง) กำลังเข้าสู่ระบบ...';
+  setTimeout(()=>{ enterAppDemo(); showView('mine'); }, 500);
+}
+function resendVerification(){
+  const btn = document.getElementById('resendBtn');
+  if(btn.disabled) return;
+  document.getElementById('verifyEmailMsg').style.color = 'var(--found)';
+  document.getElementById('verifyEmailMsg').textContent = '(สาธิต) ส่งอีเมลยืนยันอีกครั้งแล้ว';
+  let secs = 5;
+  btn.disabled = true;
+  resendCooldownTimer = setInterval(()=>{
+    secs--;
+    btn.textContent = `ส่งอีกครั้งได้ใน ${secs} วินาที`;
+    if(secs<=0){ clearInterval(resendCooldownTimer); btn.disabled=false; btn.textContent='ส่งอีเมลยืนยันอีกครั้ง'; }
+  },1000);
+}
+
+/* ---------------------------------------------------------------------
+   TEXT SIMILARITY — same bigram cosine-similarity engine as the real app
+--------------------------------------------------------------------- */
+function bigrams(str){
+  const s = (str||'').toLowerCase().replace(/\s+/g,' ').trim();
+  const grams = {};
+  for(let i=0;i<s.length-1;i++){ const g = s.substr(i,2); grams[g] = (grams[g]||0)+1; }
+  return grams;
+}
+function textSimilarity(a,b){
+  const ga = bigrams(a), gb = bigrams(b);
+  const keys = new Set([...Object.keys(ga), ...Object.keys(gb)]);
+  let dot=0, na=0, nb=0;
+  keys.forEach(k=>{ const va=ga[k]||0, vb=gb[k]||0; dot+=va*vb; na+=va*va; nb+=vb*vb; });
+  if(na===0 || nb===0) return 0;
+  return dot / (Math.sqrt(na)*Math.sqrt(nb));
+}
+
+/* ---------------------------------------------------------------------
+   "OTHER..." FIELDS
+--------------------------------------------------------------------- */
+function toggleOtherField(baseId){
+  const sel = document.getElementById(baseId);
+  const other = document.getElementById(baseId+'Other');
+  const show = sel.value === 'อื่นๆ';
+  other.classList.toggle('hidden', !show);
+  other.required = show;
+  if(show){ other.focus(); } else { other.value=''; }
+}
+function fieldValue(baseId){
+  const sel = document.getElementById(baseId);
+  if(sel.value === 'อื่นๆ'){ return document.getElementById(baseId+'Other').value.trim(); }
+  return sel.value;
+}
+function resetOtherFields(){
+  ['pCategory','pColor','pLocation'].forEach(id=>{
+    document.getElementById(id+'Other').classList.add('hidden');
+    document.getElementById(id+'Other').required = false;
+    document.getElementById(id+'Other').value = '';
+  });
+}
+
+/* ---------------------------------------------------------------------
+   CREATE POST + MATCHING + SIMULATED EMAIL TOAST
+--------------------------------------------------------------------- */
+let postIdCounter = 100, matchIdCounter = 100;
+function handleCreatePost(e){
+  e.preventDefault();
+  const btn = document.getElementById('postSubmitBtn');
+  btn.disabled = true; btn.textContent='กำลังบันทึก...';
+  const type = document.querySelector('input[name=ptype]:checked').value;
+  const category = fieldValue('pCategory');
+  const color = fieldValue('pColor');
+  const description = document.getElementById('pDesc').value.trim();
+  const location = fieldValue('pLocation');
+
+  const newPost = {
+    id: 'p'+(postIdCounter++), authorId: CURRENT_UID, type, category, color, description, location,
+    imageUrl:'', status:'active', createdAt:{ seconds: Math.floor(Date.now()/1000) }
+  };
+  allPosts.unshift(newPost);
+  runMatchingFor(newPost);
+
+  setTimeout(()=>{
+    document.getElementById('postForm').reset();
+    resetOtherFields();
+    btn.disabled=false; btn.textContent='ลงประกาศ';
+    showView('mine');
+  }, 300);
+  return false;
+}
+function runMatchingFor(newPost){
+  const oppositeType = newPost.type === 'lost' ? 'found' : 'lost';
+  const candidates = allPosts.filter(p=>
+    p.type===oppositeType && p.category===newPost.category && p.color===newPost.color && p.status==='active' && p.id!==newPost.id
+  );
+  const scored = candidates.map(c=>({ post:c, score: textSimilarity(newPost.description, c.description) }))
+    .filter(x=>x.score >= 0.30).sort((a,b)=>b.score-a.score).slice(0,3);
+
+  scored.forEach((item, i)=>{
+    const lostPost = newPost.type==='lost' ? newPost : item.post;
+    const foundPost = newPost.type==='lost' ? item.post : newPost;
+    allMatches.push({
+      id:'m'+(matchIdCounter++), lostPostId:lostPost.id, lostAuthorId:lostPost.authorId,
+      foundPostId:foundPost.id, foundAuthorId:foundPost.authorId,
+      category:newPost.category, color:newPost.color,
+      similarityScore: Math.round(item.score*100)/100, matchRank:i+1, matchStatus:'waiting_for_user',
+      createdAt:{ seconds: Math.floor(Date.now()/1000) }
+    });
+    if(lostPost.authorId===CURRENT_UID){
+      showEmailToast(`📧 (จำลอง) ส่งอีเมลแจ้งเตือนไปที่ ${mockUsers.me.email} — พบของที่อาจตรงกับ "${lostPost.category}" ของคุณ (${Math.round(item.score*100)}%)`);
+    }
+  });
+}
+function showEmailToast(text){
+  let toast = document.getElementById('emailToast');
+  if(!toast){
+    toast = document.createElement('div');
+    toast.id = 'emailToast';
+    toast.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#241733;color:#EDE4FA;padding:12px 20px;border-radius:999px;font-size:13px;z-index:300;box-shadow:0 10px 26px -10px rgba(0,0,0,.5);max-width:90vw;text-align:center;';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = text;
+  toast.style.opacity = '1';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>{ toast.style.transition='opacity .4s'; toast.style.opacity='0'; }, 4000);
+}
+
+/* ---------------------------------------------------------------------
+   SHARED CARD/HELPER RENDER FUNCTIONS
+--------------------------------------------------------------------- */
+function colorHex(name){
+  const map = {'ดำ':'#222','ขาว':'#fff','แดง':'#c0392b','น้ำเงิน':'#2c5faa','เขียว':'#2f6e5b','เหลือง':'#e0b400','ชมพู':'#e07ba0','เทา':'#8b8b8b','น้ำตาล':'#7a5230'};
+  return map[name] || '#7B4FCB';
+}
+function emptyState(title, sub){
+  return `<div class="empty" style="grid-column:1/-1;"><div class="display">${title}</div><div>${sub}</div></div>`;
+}
+function tagCardHTML(p){
+  return `
+  <div class="tagcard">
+    <div class="punch"></div>
+    <div class="photo">${p.imageUrl ? `<img src="${p.imageUrl}">` : '📷 ไม่มีรูปภาพ'}</div>
+    <div class="body">
+      <div class="toprow">
+        <span class="cat">${escapeHtml(p.category)}</span>
+        <span class="stamp ${p.type}">${p.type==='lost'?'ของหาย':'พบของ'}</span>
+      </div>
+      <div class="desc">${escapeHtml(p.description)}</div>
+      <div class="meta">
+        <span><span class="colordot" style="background:${colorHex(p.color)}"></span>${escapeHtml(p.color)}</span>
+        <span>📍 ${escapeHtml(p.location||'')}</span>
+      </div>
+    </div>
+    ${p.status==='resolved' ? '<div class="status-strip resolved">✓ ได้รับคืนแล้ว</div>' : ''}
+  </div>`;
+}
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+
+/* ---------------------------------------------------------------------
+   MY POSTS
+--------------------------------------------------------------------- */
+function renderMine(){
+  const list = allPosts.filter(p=>p.authorId===CURRENT_UID);
+  const grid = document.getElementById('mineGrid');
+  if(list.length===0){ grid.innerHTML = emptyState('ยังไม่มีประกาศของคุณ','กดแท็บ ➕ ลงประกาศ เพื่อเริ่มต้น'); return; }
+  grid.innerHTML = list.map(p=>tagCardHTML(p)).join('');
+}
+
+/* ---------------------------------------------------------------------
+   NOTIFICATIONS
+--------------------------------------------------------------------- */
+function relevantMatchesForMe(){
+  return allMatches.filter(m=> m.lostAuthorId===CURRENT_UID || m.foundAuthorId===CURRENT_UID);
+}
+function renderNotifs(){
+  const mine = relevantMatchesForMe();
+  const waitingForMeAsOwner = mine.filter(m=>m.lostAuthorId===CURRENT_UID && m.matchStatus==='waiting_for_user');
+  document.getElementById('notifBadge').textContent = waitingForMeAsOwner.length;
+  document.getElementById('notifBadge').classList.toggle('hidden', waitingForMeAsOwner.length===0);
+
+  const list = document.getElementById('notifList');
+  if(mine.length===0){ list.innerHTML = emptyState('ยังไม่มีการแจ้งเตือน','เมื่อมีของที่ตรงกับประกาศของคุณ ระบบจะแจ้งที่นี่ และจะส่งอีเมลแจ้งเตือนไปให้ด้วย'); return; }
+  const sorted = [...mine].sort((a,b)=> (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+  list.innerHTML = sorted.map(m=>{
+    const isOwner = m.lostAuthorId===CURRENT_UID;
+    let text, cta='';
+    if(m.matchStatus==='waiting_for_user' && isOwner){
+      text = `พบของที่อาจตรงกับของหายของคุณ! (จำลองว่าส่งอีเมลแจ้งไปแล้วด้วย) ความคล้าย <b>${Math.round(m.similarityScore*100)}%</b> (อันดับ ${m.matchRank})`;
+      cta = `<button class="btn small accent" onclick="showView('matches'); openVerifyForLostPost('${m.lostPostId}')">ตรวจสอบเลย</button>`;
+    } else if(m.matchStatus==='accepted'){
+      text = isOwner ? `คุณยืนยันแล้วว่าเป็นของคุณ — ดูข้อมูลติดต่อผู้พบของได้ที่แท็บ "รายการที่จับคู่"` : `เจ้าของของหายยืนยันว่าเป็นของของเขา — ดูข้อมูลติดต่อได้ที่แท็บ "รายการที่จับคู่"`;
+      cta = `<button class="btn small accent" onclick="showView('matches')">ไปดู</button>`;
+    } else if(m.matchStatus==='rejected'){
+      text = `รายการจับคู่ (อันดับ ${m.matchRank}) ถูกทำเครื่องหมายว่าไม่ใช่ของที่ตรงกัน`;
+    } else {
+      text = `กำลังรอการยืนยันจากเจ้าของประกาศของหาย`;
+    }
+    return `<div class="notif ${m.matchStatus==='waiting_for_user'?'unread':''}">
+      <div class="txt">${text}</div>
+      <div style="display:flex;gap:8px;align-items:center;">${cta}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------------------------------------------------------------------
+   MATCHES OVERVIEW + TINDER VERIFY
+--------------------------------------------------------------------- */
+function renderMatchesOverview(){
+  document.getElementById('verifyArea').classList.add('hidden');
+  const overview = document.getElementById('matchesOverview');
+  const myPosts = allPosts.filter(p=>p.authorId===CURRENT_UID && (p.type==='lost' || allMatches.some(m=>m.foundPostId===p.id && m.matchStatus==='accepted')));
+  if(myPosts.length===0){ overview.innerHTML = emptyState('ยังไม่มีรายการจับคู่','เมื่อลงประกาศของหาย ระบบจะแสดงรายการจับคู่ที่นี่'); return; }
+
+  overview.innerHTML = myPosts.map(p=>{
+    const matches = p.type==='lost'
+      ? allMatches.filter(m=>m.lostPostId===p.id)
+      : allMatches.filter(m=>m.foundPostId===p.id && m.matchStatus==='accepted');
+    if(matches.length===0) return '';
+    const waiting = matches.filter(m=>m.matchStatus==='waiting_for_user').length;
+    const acceptedMatch = matches.find(m=>m.matchStatus==='accepted');
+
+    let acceptedBlock = '';
+    if(acceptedMatch){
+      const otherUid = acceptedMatch.lostAuthorId===CURRENT_UID ? acceptedMatch.foundAuthorId : acceptedMatch.lostAuthorId;
+      const otherUser = mockUsers[otherUid];
+      const isResolved = p.status==='resolved';
+      acceptedBlock = `<div class="contactreveal">
+        ✓ ยืนยันแล้วว่าตรงกัน — ติดต่อ <b>${escapeHtml(otherUser?.displayName||'ผู้ใช้')}</b> ที่อีเมล <b>${escapeHtml(otherUser?.email||'-')}</b> เพื่อนัดวัน-เวลา-สถานที่รับ/ส่งของ
+        ${isResolved
+          ? '<div style="margin-top:6px;">✓ ปิดเคสแล้ว (ได้รับของคืนแล้ว)</div>'
+          : `<div style="margin-top:8px;"><button class="btn small accent" onclick="markResolved('${acceptedMatch.id}')">✓ ทำเครื่องหมายว่าได้รับของคืนแล้ว</button></div>`}
+      </div>`;
+    }
+
+    return `<div class="notif" style="flex-direction:column;align-items:stretch;">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;">
+        <div class="txt">
+          <span class="stamp ${p.type}" style="margin-right:6px;">${p.type==='lost'?'ของหาย':'พบของ'}</span>
+          <b>${escapeHtml(p.category)}</b> (${escapeHtml(p.color)}) — ${escapeHtml(p.description.slice(0,40))}${p.description.length>40?'…':''}
+        </div>
+        ${waiting>0 ? `<button class="btn small accent" onclick="openVerifyForLostPost('${p.id}')">ตรวจสอบ (${waiting})</button>` : ''}
+      </div>
+      ${acceptedBlock}
+    </div>`;
+  }).join('') || emptyState('ยังไม่มีรายการจับคู่','เมื่อลงประกาศของหาย ระบบจะแสดงรายการจับคู่ที่นี่');
+}
+
+function openVerifyForLostPost(lostPostId){
+  verifyQueue = allMatches.filter(m=>m.lostPostId===lostPostId && m.matchStatus==='waiting_for_user').sort((a,b)=>a.matchRank-b.matchRank);
+  verifyIdx = 0;
+  if(verifyQueue.length===0){ alert('ไม่มีรายการรอตรวจสอบแล้ว'); return; }
+  document.getElementById('verifyArea').classList.remove('hidden');
+  renderDeck();
+}
+function closeVerify(){ document.getElementById('verifyArea').classList.add('hidden'); }
+function renderDeck(){
+  const deck = document.getElementById('deck');
+  if(verifyIdx >= verifyQueue.length){
+    deck.innerHTML = `<div class="swipecard"><div class="content" style="align-items:center;justify-content:center;text-align:center;height:100%;">
+      <div class="display" style="font-size:19px;">ตรวจสอบครบทุกรายการแล้ว</div>
+      <p style="color:var(--ink-soft);font-size:13px;">หากยังไม่พบของ ระบบจะแจ้งเตือนอีกครั้งเมื่อมีรายการใหม่เข้ามา</p>
+    </div></div>`;
+    document.getElementById('swipeProgress').textContent='';
+    renderMatchesOverview();
+    return;
+  }
+  const m = verifyQueue[verifyIdx];
+  const foundPost = allPosts.find(p=>p.id===m.foundPostId);
+  document.getElementById('swipeProgress').textContent = `รายการที่ ${verifyIdx+1} จาก ${verifyQueue.length} (อันดับความเหมือน #${m.matchRank})`;
+  if(!foundPost){ deck.innerHTML=''; return; }
+  deck.innerHTML = `<div class="swipecard">
+    <div class="score">${Math.round(m.similarityScore*100)}% เหมือน</div>
+    <div class="photo">${foundPost.imageUrl?`<img src="${foundPost.imageUrl}">`:''}</div>
+    <div class="content">
+      <div class="toprow"><span class="cat">${escapeHtml(foundPost.category)}</span><span class="colordot" style="background:${colorHex(foundPost.color)}"></span></div>
+      <div class="desc" style="-webkit-line-clamp:5;">${escapeHtml(foundPost.description)}</div>
+      <div class="meta">📍 ${escapeHtml(foundPost.location||'')}</div>
+    </div>
+  </div>`;
+}
+function swipeDecision(isMatch){
+  const m = verifyQueue[verifyIdx];
+  if(!m) return;
+  m.matchStatus = isMatch ? 'accepted' : 'rejected';
+  if(isMatch){
+    allMatches.filter(x=>x.lostPostId===m.lostPostId && x.id!==m.id && x.matchStatus==='waiting_for_user')
+      .forEach(s=> s.matchStatus='rejected');
+    closeVerify();
+    renderMatchesOverview();
+    return;
+  }
+  verifyIdx++;
+  renderDeck();
+}
+
+/* ---------------------------------------------------------------------
+   ADMIN DASHBOARD
+--------------------------------------------------------------------- */
+function renderAdmin(){
+  const total = allPosts.length;
+  const lost = allPosts.filter(p=>p.type==='lost').length;
+  const found = allPosts.filter(p=>p.type==='found').length;
+  const resolved = allPosts.filter(p=>p.status==='resolved').length;
+  const accepted = allMatches.filter(m=>m.matchStatus==='accepted').length;
+  const statCard = (label,val)=>`<div class="tagcard" style="padding:16px 20px;min-width:130px;"><div class="cat" style="font-size:26px;">${val}</div><div style="font-size:12px;color:var(--ink-soft);">${label}</div></div>`;
+  document.getElementById('adminStats').innerHTML = statCard('ประกาศทั้งหมด',total)+statCard('ของหาย',lost)+statCard('พบของ',found)+statCard('ส่งคืนสำเร็จ',resolved)+statCard('จับคู่สำเร็จ',accepted);
+  document.getElementById('adminGrid').innerHTML = allPosts.map(p=>tagCardHTML(p)).join('') || emptyState('ไม่มีข้อมูล','');
+}
+
+/* ---------------------------------------------------------------------
+   MARK AS RESOLVED
+--------------------------------------------------------------------- */
+function markResolved(matchId){
+  const m = allMatches.find(x=>x.id===matchId);
+  if(!m) return;
+  if(!confirm('ยืนยันว่าได้รับ/ส่งมอบของเรียบร้อยแล้วใช่หรือไม่?')) return;
+  const lostPost = allPosts.find(p=>p.id===m.lostPostId);
+  const foundPost = allPosts.find(p=>p.id===m.foundPostId);
+  if(lostPost) lostPost.status='resolved';
+  if(foundPost) foundPost.status='resolved';
+  renderMatchesOverview();
+}
+
+/* ---------------------------------------------------------------------
+   INIT
+--------------------------------------------------------------------- */
+seedMockData();
+showScreen('auth');
+switchAuthTab('login');
+</script>
+</body>
+</html>
